@@ -99,7 +99,8 @@ class Attention(nn.Module):
         position_embedding: Tuple[torch.Tensor, torch.Tensor],
         past_kv: Tuple[torch.Tensor, torch.Tensor] | None = None,
         attention_mask: torch.Tensor | None = None,
-        pad_mask: torch.Tensor | None = None
+        pad_mask: torch.Tensor | None = None,
+        return_cache: bool = True
     ):
         """
         In training mode:
@@ -120,6 +121,10 @@ class Attention(nn.Module):
         :param pask_kv: (k, v), both [batch_size, past_len, num_kv_heads, head_dim]
         :param attention_mask: Only activated in training, [batch_size, seq_len, seq_len]
         :param pad_mask: [batch, past_len + seq_len], assuming input is non-pad
+        :param return_cache: bool
+
+        :return output: [batch, past_len + seq_len, hidden_dim]
+        :return kv_cache: (k, v), both [batch_size, past_len + seq_len, num_kv_heads, head_dim]
         """
         if self.training: assert (past_kv is None) and (attention_mask is not None)
 
@@ -136,7 +141,7 @@ class Attention(nn.Module):
             past_k, past_v = past_kv
             xk = torch.cat([past_k, xk], dim=1) # [batch, past_len+seq_len, num_kv_heads, head_dim]
             xv = torch.cat([past_v, xv], dim=1) # [batch, past_len+seq_len, num_kv_heads, head_dim]
-        kv_cache = (xk, xv)
+        kv_cache = (xk, xv) if return_cache else None
 
 
         xq = xq.transpose(1, 2) # [batch_size, num_q_heads, seq_len, head_dim]
